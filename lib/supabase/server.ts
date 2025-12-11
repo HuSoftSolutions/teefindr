@@ -3,7 +3,7 @@
 import type { Database } from '@/lib/supabase/types';
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!;
@@ -28,7 +28,6 @@ if (!supabaseServiceRoleKey) {
  */
 export async function createServerSupabaseClient(): Promise<SupabaseClient<Database>> {
   const cookieStore = await cookies();
-  const headerList = headers();
 
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -44,11 +43,6 @@ export async function createServerSupabaseClient(): Promise<SupabaseClient<Datab
           // In some contexts (e.g., certain Server Components) cookies are read-only.
           // Safe to ignore if you also have middleware handling session refresh.
         }
-      },
-    },
-    headers: {
-      get(name: string) {
-        return headerList.get(name) ?? undefined;
       },
     },
   });

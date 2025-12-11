@@ -31,8 +31,11 @@ export async function createBusinessAction(
 
   const adminClient = createServiceRoleClient();
 
-  const { data: ownerUser, error: ownerErr } = await adminClient
-    .from('users', { schema: 'auth' })
+  // Cast to access the auth schema for lookup; Supabase types only expose public schema by default.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ownerUser, error: ownerErr } = await (adminClient as any)
+    .schema('auth')
+    .from('users')
     .select('id, email')
     .eq('email', ownerEmail)
     .maybeSingle();
