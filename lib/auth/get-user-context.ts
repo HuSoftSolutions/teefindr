@@ -1,4 +1,4 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase/server';
 
 export type UserContext = {
   userId: string;
@@ -23,7 +23,10 @@ export async function getUserContext(): Promise<UserContext | null> {
     return null;
   }
 
-  const { data: profile, error: profileError } = await supabase
+  // Use the service-role client for profile/membership reads to avoid any RLS/cookie edge cases.
+  const adminClient = createServiceRoleClient();
+
+  const { data: profile, error: profileError } = await adminClient
     .from('profiles')
     .select('full_name, primary_role')
     .eq('id', user.id)
@@ -33,10 +36,14 @@ export async function getUserContext(): Promise<UserContext | null> {
     throw profileError;
   }
 
-  const { data: memberships } = await supabase
+  const { data: memberships, error: membershipsError } = await adminClient
     .from('business_users')
     .select('business_id, role')
     .eq('user_id', user.id);
+
+  if (membershipsError) {
+    throw membershipsError;
+  }
 
   return {
     userId: user.id,

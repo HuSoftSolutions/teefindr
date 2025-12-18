@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserContext, nextRouteForContext } from "@/lib/auth/get-user-context";
+import { signOutAction } from "@/app/actions/auth";
+import { InvitePasswordForm } from "@/app/profile/invite-password-form";
 
 export default async function ProfilePage() {
   const ctx = await getUserContext();
@@ -18,6 +20,8 @@ export default async function ProfilePage() {
         <h1 className="text-2xl font-semibold text-[var(--tf-text-primary)]">Your profile</h1>
         <p className="text-sm text-[var(--tf-text-muted)]">Account details and quick links.</p>
       </section>
+
+      <InvitePasswordForm />
 
       <section className="grid gap-4 md:grid-cols-2">
         <div className="rounded-lg border border-[var(--tf-border)] bg-[var(--tf-surface)] p-4 shadow-sm">
@@ -57,6 +61,14 @@ export default async function ProfilePage() {
             >
               Back to home
             </Link>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="inline-flex w-full items-center justify-center rounded-md border border-[var(--tf-border)] px-3 py-2 font-medium text-[var(--tf-text-primary)] hover:bg-[var(--tf-surface)]/70"
+              >
+                Sign out
+              </button>
+            </form>
           </div>
         </div>
       </section>

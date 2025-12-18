@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+@plugin "tailwindcss-animate";
+
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
 :root {
   --tf-bg: #f8fafc;
   --tf-surface: #ffffff;
@@ -12,19 +20,98 @@
   --tf-badge-text: #0b3b52;
   --tf-success: #15803d;
   --tf-error: #dc2626;
+  --font-geist-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* shadcn/ui tokens (mapped to TeeFindr theme vars) */
   --background: var(--tf-bg);
   --foreground: var(--tf-text-primary);
+  --card: var(--tf-surface);
+  --card-foreground: var(--tf-text-primary);
+  --popover: var(--tf-surface);
+  --popover-foreground: var(--tf-text-primary);
+  --primary: var(--tf-accent);
+  --primary-foreground: var(--tf-accent-contrast);
+  --secondary: color-mix(in srgb, var(--tf-surface) 75%, var(--tf-bg));
+  --secondary-foreground: var(--tf-text-primary);
+  --muted: color-mix(in srgb, var(--tf-surface) 85%, var(--tf-bg));
+  --muted-foreground: var(--tf-text-muted);
+  --accent: color-mix(in srgb, var(--tf-accent) 8%, var(--tf-surface));
+  --accent-foreground: var(--tf-text-primary);
+  --destructive: var(--tf-error);
+  --destructive-foreground: #ffffff;
+  --border: var(--tf-border);
+  --input: var(--tf-border);
+  --ring: color-mix(in srgb, var(--tf-accent) 35%, transparent);
+  --radius: 0.75rem;
+  --sidebar: var(--tf-bg);
+  --sidebar-foreground: var(--tf-text-primary);
+  --sidebar-primary: var(--tf-accent);
+  --sidebar-primary-foreground: var(--tf-accent-contrast);
+  --sidebar-accent: color-mix(in srgb, var(--tf-bg) 92%, var(--tf-text-primary));
+  --sidebar-accent-foreground: var(--tf-text-primary);
+  --sidebar-border: var(--tf-border);
+  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
 }
 
 body {
   background: var(--tf-bg);
   color: var(--tf-text-primary);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.dark {
+  --sidebar: var(--tf-bg);
+  --sidebar-foreground: var(--tf-text-primary);
+  --sidebar-primary: var(--tf-accent);
+  --sidebar-primary-foreground: var(--tf-accent-contrast);
+  --sidebar-accent: color-mix(in srgb, var(--tf-bg) 92%, var(--tf-text-primary));
+  --sidebar-accent-foreground: var(--tf-text-primary);
+  --sidebar-border: var(--tf-border);
+  --sidebar-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }

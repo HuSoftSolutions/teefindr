@@ -1,14 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Building2Icon, ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
+import { setActiveBusinessAction } from "@/app/actions/management";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type NavItem = {
   label: string;
   href: string;
   icon: React.ReactNode;
+};
+
+type BusinessOption = {
+  id: string;
+  name: string;
+  subtitle?: string | null;
+  logoUrl?: string | null;
+  logoBg?: "LIGHT" | "DARK" | null;
 };
 
 type UserSummary = {
@@ -20,145 +54,206 @@ type UserSummary = {
 type AppShellProps = {
   navItems: NavItem[];
   user: UserSummary;
+  businesses?: BusinessOption[];
+  activeBusinessId?: string | null;
   children: React.ReactNode;
 };
 
-export function AppShell({ navItems, user, children }: AppShellProps) {
+export function AppShell({ navItems, user, businesses, activeBusinessId, children }: AppShellProps) {
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const renderNav = () => (
-    <nav className={`mt-6 space-y-1 ${collapsed ? "flex flex-col items-center gap-1" : ""}`}>
-      {navItems.map((item) => {
-        const active = pathname.startsWith(item.href);
-        const base =
-          "flex items-center text-sm font-medium transition rounded-lg";
-        const sizing = collapsed ? "h-11 w-11 justify-center" : "gap-3 px-3 py-2";
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`${base} ${sizing} ${
-              active
-                ? "bg-[var(--tf-accent)] text-[var(--tf-accent-contrast)] shadow-sm"
-                : "text-[var(--tf-text-muted)] hover:bg-[color:color-mix(in_srgb,var(--tf-surface)_85%,transparent)] hover:text-[var(--tf-text-primary)]"
-            } ${collapsed ? "px-0" : ""}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="h-5 w-5">{item.icon}</span>
-            {!collapsed && <span>{item.label}</span>}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const availableBusinesses = businesses ?? [];
+  const activeBusiness = availableBusinesses.find((b) => b.id === activeBusinessId) ?? availableBusinesses[0] ?? null;
+  const bgClassFor = (bg: BusinessOption["logoBg"]) => (bg === "DARK" ? "bg-neutral-900" : "bg-white");
 
   return (
-    <div className="flex min-h-screen bg-[var(--tf-bg)] text-[var(--tf-text-primary)]">
-      {/* Mobile overlay */}
-      <div
-        className={`fixed inset-0 z-30 transition-opacity md:hidden ${
-          sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        style={{
-          backgroundColor: "color-mix(in srgb, var(--tf-text-primary) 25%, transparent)",
-        }}
-        onClick={() => setSidebarOpen(false)}
-      />
+    <SidebarProvider defaultOpen>
+      <Sidebar collapsible="icon" variant="inset">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              {activeBusiness ? (
+                <DropdownMenu>
+                <DropdownMenuTrigger asChild disabled={availableBusinesses.length <= 1}>
+                  <SidebarMenuButton
+                    size="lg"
+                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground disabled:opacity-100 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0!"
+                  >
+                    <div
+                      className={[
+                        "flex aspect-square size-9 shrink-0 items-center justify-center overflow-hidden rounded-md p-1",
+                        "group-data-[collapsible=icon]:size-9",
+                        activeBusiness.logoUrl
+                          ? bgClassFor(activeBusiness.logoBg ?? "LIGHT")
+                          : "bg-sidebar-primary text-sidebar-primary-foreground",
+                      ].join(" ")}
+                    >
+                      {activeBusiness.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={activeBusiness.logoUrl} alt="" className="h-full w-full object-contain" />
+                      ) : (
+                        <Building2Icon className="size-4" />
+                      )}
+                    </div>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">{activeBusiness.name}</span>
+                      <span className="truncate text-xs text-sidebar-foreground/70">
+                        {activeBusiness.subtitle || user.primaryRole || "Business"}
+                        </span>
+                      </div>
+                      {availableBusinesses.length > 1 ? <ChevronsUpDownIcon className="ml-auto size-4" /> : null}
+                    </SidebarMenuButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    className="w-[--radix-popper-anchor-width] min-w-56"
+                    align="start"
+                    side="bottom"
+                    sideOffset={6}
+                  >
+                    <DropdownMenuLabel>Businesses</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {availableBusinesses.map((b) => (
+                      <DropdownMenuItem
+                        key={b.id}
+                        onSelect={async () => {
+                          const formData = new FormData();
+                          formData.set("businessId", b.id);
+                          await setActiveBusinessAction(formData);
+                          const next = new URLSearchParams(searchParams.toString());
+                          next.set("businessId", b.id);
+                          router.push(`${pathname}?${next.toString()}`);
+                          router.refresh();
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={[
+                              "flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border p-1",
+                              b.logoUrl ? bgClassFor(b.logoBg ?? "LIGHT") : "bg-background",
+                            ].join(" ")}
+                          >
+                            {b.logoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={b.logoUrl} alt="" className="h-full w-full object-contain" />
+                            ) : (
+                              <Building2Icon className="size-4 text-muted-foreground" />
+                            )}
+                          </div>
+                        <span className="truncate">{b.name}</span>
+                        </div>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <SidebarMenuButton asChild tooltip="Home" size="lg">
+                  <Link href="/" className="flex items-center gap-2">
+                    <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground font-semibold">
+                      ~
+                    </div>
+                    <span className="truncate font-semibold">TeeFindr</span>
+                  </Link>
+                </SidebarMenuButton>
+              )}
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
 
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-[var(--tf-border)] bg-[color:var(--tf-surface)] backdrop-blur transition-transform md:relative md:inset-auto md:h-auto md:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        } ${collapsed ? "w-16" : "w-72"}`}
-      >
-        <div className="flex items-center justify-between px-4 py-5">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--tf-accent)] text-lg font-semibold text-[var(--tf-accent-contrast)]">
-              ~
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col">
-                <span className="text-base font-semibold text-[var(--tf-text-primary)]">TeeFindr</span>
-                <span className="text-xs text-[var(--tf-text-muted)]">Console</span>
-              </div>
-            )}
-          </Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="hidden rounded-md p-2 text-[var(--tf-text-muted)] hover:bg-[var(--tf-surface)] md:inline-flex"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label="Collapse sidebar"
-            >
-              {collapsed ? "›" : "‹"}
-            </button>
-            <button
-              type="button"
-              className="rounded-md p-2 text-[var(--tf-text-muted)] hover:bg-[var(--tf-surface)] md:hidden"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close sidebar"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Platform</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {navItems.map((item) => {
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+                        <Link href={item.href}>
+                          {item.icon}
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
 
-        <div className="flex-1 overflow-y-auto px-3">{renderNav()}</div>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+                    <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-sidebar-accent text-sidebar-accent-foreground text-xs font-semibold">
+                      {user.fullName?.[0]?.toUpperCase() ?? user.email?.[0]?.toUpperCase() ?? "U"}
+                    </div>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">{user.fullName || user.email || "Signed in"}</span>
+                      <span className="truncate text-xs text-sidebar-foreground/70">{user.primaryRole || "Account"}</span>
+                    </div>
+                    <ChevronsUpDownIcon className="ml-auto size-4" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="w-[--radix-popper-anchor-width] min-w-56"
+                  side="top"
+                  align="start"
+                  sideOffset={6}
+                >
+                  <DropdownMenuLabel>Account</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {user.primaryRole === "SUPERADMIN" ? (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/businesses" className="flex items-center gap-2">
+                          <Building2Icon className="size-4" />
+                          <span>Superadmin</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  ) : null}
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile" className="flex items-center gap-2">
+                      <UserIcon className="size-4" />
+                      <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <form action={signOutAction} className="w-full">
+                      <button type="submit" className="flex w-full items-center gap-2">
+                        <LogOutIcon className="size-4" />
+                        <span>Sign out</span>
+                      </button>
+                    </form>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
 
-        <div className={`border-t border-[var(--tf-border)] ${collapsed ? "px-2" : "px-4"} py-4`}>
-          <div className={`flex items-center gap-3 ${collapsed ? "flex-col items-center gap-2" : ""}`}>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--tf-accent)_15%,var(--tf-surface))] text-sm font-semibold text-[var(--tf-text-primary)]">
-              {user.fullName?.[0]?.toUpperCase() ?? user.email?.[0]?.toUpperCase() ?? "U"}
-            </div>
-            {!collapsed && (
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-[var(--tf-text-primary)]">
-                  {user.fullName || user.email || "Signed in"}
-                </p>
-                {user.primaryRole ? (
-                  <p className="text-xs uppercase tracking-wide text-[var(--tf-text-muted)]">{user.primaryRole}</p>
-                ) : null}
-              </div>
-            )}
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className={`rounded-md ${collapsed ? "h-10 w-10 p-0" : "px-2 py-1 text-xs"} font-medium text-[var(--tf-text-primary)] hover:bg-[var(--tf-surface)]`}
-                aria-label="Logout"
-                title="Logout"
-              >
-                {collapsed ? "↩" : "Logout"}
-              </button>
-            </form>
-          </div>
-        </div>
-      </aside>
-
-      {/* Content area */}
-      <div className="flex flex-1 min-h-screen flex-col">
-        <header className="flex items-center justify-between border-b border-[var(--tf-border)] bg-[color:var(--tf-surface)] px-4 py-3 shadow-sm md:hidden">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="rounded-md p-2 text-[var(--tf-text-primary)] hover:bg-[var(--tf-surface)]"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open sidebar"
-            >
-              ☰
-            </button>
-            <span className="text-sm font-semibold text-[var(--tf-text-primary)]">TeeFindr</span>
-          </div>
-          <div className="text-xs text-[var(--tf-text-muted)]">{user.primaryRole || "Account"}</div>
+      <SidebarInset>
+        <header className="flex h-14 items-center gap-2 border-b border-border bg-background px-4 md:px-6">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="h-4" />
+          <p className="text-sm font-medium text-foreground">{user.primaryRole || "Account"}</p>
         </header>
-
         <div className="flex-1 px-4 py-6 md:px-8 md:py-10">
-          <div className="min-h-[calc(100vh-6rem)] rounded-xl border border-[var(--tf-border)] bg-[var(--tf-surface)] p-4 shadow-inner">
+          <div className="min-h-[calc(100vh-6rem)] rounded-xl border border-border bg-card p-4 shadow-sm">
             {children}
           </div>
         </div>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

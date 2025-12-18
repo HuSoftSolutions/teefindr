@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { getUserContext, nextRouteForContext } from "@/lib/auth/get-user-context";
+import { InviteAuthHandler } from "@/app/public/invite-auth-handler";
 
 export default async function Home() {
   const ctx = await getUserContext();
   const authedDestination = ctx ? nextRouteForContext(ctx) : null;
-  const hasBusinessAccess = ctx?.primaryRole === "SUPERADMIN" || (ctx?.businessMemberships.length ?? 0) > 0;
-  const ctaLabel = hasBusinessAccess ? "Go to your dashboard" : "View your profile";
+  const ctaLabel = authedDestination === "/management/dashboard" ? "Go to your dashboard" : "View your profile";
 
   return (
     <div className="min-h-screen bg-[var(--tf-bg)]">
+      <InviteAuthHandler />
       <main className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-12">
         <section className="rounded-xl border border-[var(--tf-border)] bg-[var(--tf-surface)] p-8 shadow-sm">
           <div className="flex flex-col gap-3">
@@ -46,7 +47,7 @@ export default async function Home() {
             {ctx ? (
               <p className="text-xs text-[var(--tf-text-muted)]">
                 Signed in as {ctx.fullName || ctx.email}.{" "}
-                {hasBusinessAccess ? "Head to your dashboard." : "Manage your profile anytime."}
+                {authedDestination === "/management/dashboard" ? "Head to your dashboard." : "Manage your profile anytime."}
               </p>
             ) : null}
           </div>

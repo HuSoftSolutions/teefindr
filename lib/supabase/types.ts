@@ -73,26 +73,38 @@ export type Database = {
         Row: {
           created_at: string
           display_order: number
+          features: string[]
           id: string
           is_active: boolean
           location_id: string
           name: string
+          player_limit: number
+          slot_start_offset_minutes: number
+          slot_interval_minutes: number
         }
         Insert: {
           created_at?: string
           display_order?: number
+          features?: string[]
           id?: string
           is_active?: boolean
           location_id: string
           name: string
+          player_limit?: number
+          slot_start_offset_minutes?: number
+          slot_interval_minutes?: number
         }
         Update: {
           created_at?: string
           display_order?: number
+          features?: string[]
           id?: string
           is_active?: boolean
           location_id?: string
           name?: string
+          player_limit?: number
+          slot_start_offset_minutes?: number
+          slot_interval_minutes?: number
         }
         Relationships: [
           {
@@ -141,6 +153,8 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          logo_bg: string
+          logo_path: string | null
           name: string
           slug: string
           updated_at: string
@@ -149,6 +163,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          logo_bg?: string
+          logo_path?: string | null
           name: string
           slug: string
           updated_at?: string
@@ -157,6 +173,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          logo_bg?: string
+          logo_path?: string | null
           name?: string
           slug?: string
           updated_at?: string
@@ -242,6 +260,7 @@ export type Database = {
           address: string | null
           business_id: string
           created_at: string
+          hours_of_operation: Json
           id: string
           name: string
           timezone: string
@@ -250,6 +269,7 @@ export type Database = {
           address?: string | null
           business_id: string
           created_at?: string
+          hours_of_operation?: Json
           id?: string
           name: string
           timezone: string
@@ -258,6 +278,7 @@ export type Database = {
           address?: string | null
           business_id?: string
           created_at?: string
+          hours_of_operation?: Json
           id?: string
           name?: string
           timezone?: string
